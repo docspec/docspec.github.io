@@ -1,0 +1,38 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # renovate: datasource=github-releases depName=docspec/wasm-demo
+  WASM_DEMO_VERSION: v0.1.0
+
+jobs:
+  deploy:
+    name: Deploy the pinned wasm-demo release
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Download the built site
+        run: |
+          gh release download "$WASM_DEMO_VERSION" --repo docspec/wasm-demo --pattern wasm-demo-dist.tar.gz
+          mkdir _site
+          tar -xzf wasm-demo-dist.tar.gz -C _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
